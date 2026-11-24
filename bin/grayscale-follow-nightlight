@@ -1,0 +1,36 @@
+#!/bin/bash
+# Couples grayscale to Night Light: when Night Light becomes active, grayscale turns on;
+# when it ends (morning) or is paused in the "Brightness and Color" applet, grayscale turns off.
+# Only reacts to changes, so switching grayscale by hand in between sticks until the next
+# Night Light change. Runs as the user service grayscale-follow-nightlight.service.
+
+TOGGLE="$(dirname "$(readlink -f "$0")")/grayscale-toggle"
+last=""
+
+night_light_active() {
+    # Output order: enabled running inhibited daylight
+    local v
+    v=$(busctl --user get-property org.kde.KWin /org/kde/KWin/NightLight org.kde.KWin.NightLight \
+        enabled running inhibited daylight 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+    [ "$v" = "true true false false " ]
+}
+
+sync() {
+    local now
+    if night_light_active; then now=on; else now=off; fi
+    if [ "$now" != "$last" ]; then
+        "$TOGGLE" "$now"
+        last=$now
+    fi
+}
+
+sync
+while read -r line; do
+    case $line in
+        signal*) sync ;;
+    esac
+done < <(stdbuf -oL dbus-monitor --session \
+    "type='signal',sender='org.kde.KWin',path='/org/kde/KWin/NightLight',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'")
+
+# dbus-monitor ended (e.g. KWin restarted): exit so systemd restarts the service
+exit 1

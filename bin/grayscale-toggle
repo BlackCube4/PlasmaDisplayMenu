@@ -1,0 +1,67 @@
+#!/bin/bash
+# Switches KWin's "Colorblindness Correction" effect in grayscale mode on or off.
+# Usage: grayscale-toggle [on|off|status|intensity [5-100]]   (no argument: toggle)
+# Writes the same setting as System Settings > Accessibility, so both stay in sync.
+
+EFFECT=colorblindnesscorrection
+GRAYSCALE_MODE=3
+
+case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in
+    de*) MSG_ON="Graustufen an"; MSG_OFF="Graustufen aus"; MSG_INTENSITY="Graustufen-Intensität" ;;
+    *)   MSG_ON="Grayscale on";  MSG_OFF="Grayscale off";  MSG_INTENSITY="Grayscale intensity" ;;
+esac
+
+is_on() {
+    [ "$(qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded "$EFFECT")" = "true" ]
+}
+
+# On-screen message; set QUIET=1 to suppress it
+osd() {
+    [ "$QUIET" = 1 ] && return
+    qdbus6 org.kde.plasmashell /org/kde/osdService org.kde.osdService.showText \
+        color-management "$1" >/dev/null 2>&1
+}
+
+turn_on() {
+    kwriteconfig6 --file kwinrc --group Effect-$EFFECT --key Mode "$GRAYSCALE_MODE"
+    kwriteconfig6 --file kwinrc --group Plugins --key ${EFFECT}Enabled true
+    if is_on; then
+        qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect "$EFFECT" >/dev/null
+    else
+        qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$EFFECT" >/dev/null
+    fi
+    osd "$MSG_ON"
+}
+
+turn_off() {
+    kwriteconfig6 --file kwinrc --group Plugins --key ${EFFECT}Enabled false
+    qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect "$EFFECT" >/dev/null
+    osd "$MSG_OFF"
+}
+
+get_intensity() {
+    local v
+    v=$(kreadconfig6 --file kwinrc --group Effect-$EFFECT --key Intensity --default 1)
+    awk -v v="$v" 'BEGIN { printf "%d\n", v * 100 + 0.5 }'
+}
+
+# Intensity in percent (5 to 100), applied at once while grayscale is on
+set_intensity() {
+    local p=$1
+    [[ "$p" =~ ^[0-9]+$ ]] || { echo "intensity must be a number from 5 to 100" >&2; exit 1; }
+    (( p < 5 )) && p=5
+    (( p > 100 )) && p=100
+    kwriteconfig6 --file kwinrc --group Effect-$EFFECT --key Intensity \
+        "$(awk -v p="$p" 'BEGIN { printf "%.2f", p / 100 }')"
+    is_on && qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect "$EFFECT" >/dev/null
+    osd "$MSG_INTENSITY $p %"
+}
+
+case "$1" in
+    on)        turn_on ;;
+    off)       turn_off ;;
+    status)    is_on && echo on || echo off ;;
+    intensity) if [ -n "$2" ]; then set_intensity "$2"; else get_intensity; fi ;;
+    "")        if is_on; then turn_off; else turn_on; fi ;;
+    *)         echo "usage: $(basename "$0") [on|off|status|intensity [5-100]]" >&2; exit 1 ;;
+esac
