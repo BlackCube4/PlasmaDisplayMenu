@@ -1,17 +1,21 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "BlackCube4" }],
+        "Authors": [
+            {
+                "Name": "BlackCube4"
+            }
+        ],
         "Category": "System Information",
-        "Description": "Switch the grayscale screen filter on or off and set its intensity",
-        "Description[de]": "Graustufen-Bildschirmfilter an- und ausschalten und die Intensität einstellen",
-        "Icon": "color-management",
-        "Id": "io.github.blackcube4.grayscaletoggle",
+        "Description": "Brightness, Night Light, grayscale and display settings in one menu",
+        "Description[de]": "Helligkeit, Nachtlicht, Graustufen und Anzeige-Einstellungen in einem Menü",
+        "Icon": "video-display-brightness",
+        "Id": "io.github.blackcube4.displaymenu",
         "License": "GPL-2.0-or-later",
-        "Name": "Grayscale",
-        "Name[de]": "Graustufen",
-        "Version": "1.0",
-        "Website": "https://github.com/BlackCube4/PlasmaGrayscaleToggle"
+        "Name": "Display",
+        "Name[de]": "Anzeige",
+        "Version": "2.0",
+        "Website": "https://github.com/BlackCube4/PlasmaDisplayMenu"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-NotificationArea": "true",

@@ -1,12 +1,13 @@
 #!/bin/bash
-# Installs the grayscale toggle for KDE Plasma 6 into the current user's home directory.
+# Installs the display menu for KDE Plasma 6 into the current user's home directory.
 # Usage: ./install.sh [--no-nightlight] [--no-restart]
 #   --no-nightlight  do not couple grayscale to Night Light
 #   --no-restart     do not restart plasmashell (the tray icon appears after the next login)
 # Running it again updates an existing installation.
 set -euo pipefail
 
-APPLET_ID=io.github.blackcube4.grayscaletoggle
+APPLET_ID=io.github.blackcube4.displaymenu
+OLD_APPLET_ID=io.github.blackcube4.grayscaletoggle # name up to version 1.0
 SERVICE=grayscale-follow-nightlight.service
 BIN_DIR="$HOME/.local/bin"
 APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -63,7 +64,7 @@ if qdbus6 org.kde.plasmashell >/dev/null 2>&1; then
     echo "adding the applet to the system tray"
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
         const id = '$APPLET_ID';
-        const add = v => { const a = String(v).split(',').filter(s => s); if (!a.includes(id)) a.push(id); return a; };
+        const add = v => { const a = String(v).split(',').filter(s => s && s !== '$OLD_APPLET_ID'); if (!a.includes(id)) a.push(id); return a; };
         for (const p of panels()) {
             for (const tray of p.widgets('org.kde.plasma.systemtray')) {
                 tray.currentConfigGroup = ['General'];
@@ -71,12 +72,13 @@ if qdbus6 org.kde.plasmashell >/dev/null 2>&1; then
                 tray.writeConfig('knownItems', add(tray.readConfig('knownItems')));
             }
         }" >/dev/null
+    kpackagetool6 -t Plasma/Applet -r "$OLD_APPLET_ID" >/dev/null 2>&1 || true
     if (( restart_shell )); then
         echo "restarting plasmashell"
         systemctl --user restart plasma-plasmashell.service
     fi
 else
-    echo "plasmashell is not running: add \"Grayscale\" to the system tray by hand"
+    echo "plasmashell is not running: add \"Display\" to the system tray by hand"
 fi
 
 echo "done. Middle-click the tray icon or press Meta+Shift+G to toggle grayscale."

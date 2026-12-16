@@ -4,7 +4,7 @@
 # Usage: ./uninstall.sh [--no-restart]
 set -uo pipefail
 
-APPLET_ID=io.github.blackcube4.grayscaletoggle
+APPLET_ID=io.github.blackcube4.displaymenu
 SERVICE=grayscale-follow-nightlight.service
 BIN_DIR="$HOME/.local/bin"
 APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
