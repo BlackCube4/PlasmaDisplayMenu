@@ -1,33 +1,109 @@
 #!/bin/bash
-# Couples grayscale to Night Light: when Night Light becomes active, grayscale turns on;
-# when it ends (morning) or is paused in the "Brightness and Color" applet, grayscale turns off.
-# Only reacts to changes, so switching grayscale by hand in between sticks until the next
-# Night Light change. Runs as the user service grayscale-follow-nightlight.service.
+# Couples grayscale to Night Light: grayscale fades in while Night Light gets warmer in the
+# evening and fades out in the morning. It turns off at once when Night Light is paused in
+# the "Brightness and Color" applet.
+# Switching grayscale by hand sticks until the next evening or morning. Changing the
+# intensity by hand during a fade ends that fade and keeps the chosen value.
+# Runs as the user service grayscale-follow-nightlight.service.
 
 TOGGLE="$(dirname "$(readlink -f "$0")")/grayscale-toggle"
-last=""
+EFFECT=colorblindnesscorrection
+# Holds the intensity to restore and the one written last, while a fade is running
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/grayscale-toggle-fade"
 
-night_light_active() {
-    # Output order: enabled running inhibited daylight
-    local v
-    v=$(busctl --user get-property org.kde.KWin /org/kde/KWin/NightLight org.kde.KWin.NightLight \
-        enabled running inhibited daylight 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
-    [ "$v" = "true true false false " ]
+last=""      # progress at the previous run, empty on start
+target=""    # full intensity in percent, empty while no fade is running
+written=""   # intensity this script set last
+held=0       # 1: changed by hand, leave the intensity alone until Night Light ends
+
+# How far Night Light has come, 0 (day) to 100 (night)
+night_light_progress() {
+    local enabled running inhibited temperature day night
+    # The target, not the current temperature: that one lags behind when the settings change
+    # shellcheck disable=SC2046
+    read -r enabled running inhibited temperature <<< "$(busctl --user get-property org.kde.KWin \
+        /org/kde/KWin/NightLight org.kde.KWin.NightLight \
+        enabled running inhibited targetTemperature 2>/dev/null | awk '{print $2}' | tr '\n' ' ')"
+    if [ "$enabled $running $inhibited" != "true true false" ]; then
+        echo 0
+        return
+    fi
+    day=$(kreadconfig6 --file kwinrc --group NightColor --key DayTemperature --default 6500)
+    night=$(kreadconfig6 --file kwinrc --group NightColor --key NightTemperature --default 4500)
+    awk -v c="$temperature" -v d="$day" -v n="$night" 'BEGIN {
+        p = d > n ? int((d - c) * 100 / (d - n) + 0.5) : 0
+        print (p < 0 ? 0 : (p > 100 ? 100 : p)) }'
+}
+
+# Unlike "grayscale-toggle intensity" this allows values below 5 % and shows no message
+set_intensity() {
+    kwriteconfig6 --file kwinrc --group Effect-$EFFECT --key Intensity \
+        "$(awk -v p="$1" 'BEGIN { printf "%.2f", p / 100 }')"
+    if [ "$("$TOGGLE" status)" = on ]; then
+        qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect "$EFFECT" >/dev/null
+    fi
+    written=$1
+}
+
+save_fade() {
+    mkdir -p "$(dirname "$STATE")"
+    echo "$target $written" > "$STATE"
+}
+
+end_fade() {
+    target=""
+    rm -f "$STATE"
 }
 
 sync() {
-    local now
-    if night_light_active; then now=on; else now=off; fi
-    if [ "$now" != "$last" ]; then
-        "$TOGGLE" "$now"
-        last=$now
+    local p level
+    p=$(night_light_progress)
+    [ "$p" = "$last" ] && return
+
+    if (( p == 0 )); then
+        "$TOGGLE" off
+        if [ -n "$target" ]; then
+            [ "$("$TOGGLE" intensity)" = "$written" ] && set_intensity "$target"
+            end_fade
+        fi
+        held=0
+        last=$p
+        return
     fi
+
+    if [ -n "$target" ] && [ "$("$TOGGLE" intensity)" != "$written" ]; then
+        held=1
+        end_fade
+    fi
+    if (( ! held )); then
+        if [ -z "$target" ] && (( p < 100 )); then
+            target=$("$TOGGLE" intensity)
+        fi
+        if [ -n "$target" ]; then
+            level=$(( (target * p + 50) / 100 ))
+            (( level < 1 )) && level=1
+            [ "$level" = "$written" ] && [ -f "$STATE" ] || { set_intensity "$level"; save_fade; }
+            (( p == 100 )) && end_fade
+        fi
+    fi
+    if [ -z "$last" ] || [ "$last" = 0 ]; then
+        "$TOGGLE" on
+    fi
+    last=$p
 }
+
+# Continue a fade that a logout or restart interrupted
+[ -f "$STATE" ] && read -r target written < "$STATE"
 
 sync
 while read -r line; do
     case $line in
-        signal*) sync ;;
+        signal*)
+            # Night Light sends bursts when it is paused or resumed, handle each burst once
+            end=$((SECONDS + 1))
+            while (( SECONDS < end )) && read -r -t 0.1 line; do :; done
+            sync
+            ;;
     esac
 done < <(stdbuf -oL dbus-monitor --session \
     "type='signal',sender='org.kde.KWin',path='/org/kde/KWin/NightLight',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'")
