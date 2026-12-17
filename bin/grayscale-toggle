@@ -19,7 +19,7 @@ is_on() {
 osd() {
     [ "$QUIET" = 1 ] && return
     qdbus6 org.kde.plasmashell /org/kde/osdService org.kde.osdService.showText \
-        color-management "$1" >/dev/null 2>&1
+        color-mode-black-white "$1" >/dev/null 2>&1
 }
 
 turn_on() {
