@@ -85,4 +85,4 @@ else
     echo "plasmashell is not running: add \"Display\" to the system tray by hand"
 fi
 
-echo "done. Middle-click the tray icon to toggle grayscale."
+echo "done. Middle-click the tray icon to toggle Night Light."

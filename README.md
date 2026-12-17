@@ -11,7 +11,7 @@ A small all-round display menu for the system tray of **KDE Plasma 6**: brightne
 
 The icon next to each slider opens the matching page in System Settings. The right-click menu has links to all related pages.
 
-On the tray icon, **scrolling** changes the brightness and **middle click** toggles grayscale. There is also a command line tool for grayscale, `grayscale-toggle [on|off|status|intensity [5-100]]`. To get a keyboard shortcut, add it in System Settings > Keyboard > Shortcuts.
+On the tray icon, **scrolling** changes the brightness and **middle click** (a three-finger tap on most touchpads) turns Night Light on or off. There is also a command line tool for grayscale, `grayscale-toggle [on|off|status|intensity [5-100]]`. To get a keyboard shortcut, add it in System Settings > Keyboard > Shortcuts.
 
 The texts are in English, with a German translation.
 

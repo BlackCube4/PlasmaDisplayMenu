@@ -111,13 +111,13 @@ PlasmoidItem {
         callKWinEffects("isEffectLoaded", value => root.grayscaleOn = value === true);
     }
 
-    function showOsd(text) {
+    function showOsd(icon, text) {
         DBus.SessionBus.asyncCall({
             service: "org.kde.plasmashell",
             path: "/org/kde/osdService",
             iface: "org.kde.osdService",
             member: "showText",
-            arguments: [new DBus.string("color-management"), new DBus.string(text)],
+            arguments: [new DBus.string(icon), new DBus.string(text)],
             signature: "(ss)"
         });
     }
@@ -132,8 +132,6 @@ PlasmoidItem {
         grayscaleOn = on; // instant feedback, corrected by refresh()
         executable.connectSource(toggleCommand + (on ? " on" : " off"));
     }
-
-    function toggle() { setGrayscale(!grayscaleOn) }
 
     // The night temperature of System Settings > Night Light. KWin applies a change at once
     // while Night Light is active, during the day it only affects the next evening.
@@ -173,15 +171,22 @@ PlasmoidItem {
                                  + on + " # temperature " + writeCounter);
     }
 
-    function changeIntensity(percent, withOsd) {
+    // The OSD gives feedback during the day, when Night Light does not change the colors
+    function toggleNightLight() {
+        setNightLight(!nightLightEnabled);
+        if (nightLightEnabled) {
+            showOsd("redshift-status-on", tr("Night Light on", "Nachtlicht an"));
+        } else {
+            showOsd("redshift-status-off", tr("Night Light off", "Nachtlicht aus"));
+        }
+    }
+
+    function changeIntensity(percent) {
         const value = Math.max(5, Math.min(100, Math.round(percent)));
         if (value === intensity) {
             return;
         }
         intensity = value;
-        if (withOsd) {
-            showOsd(tr("Grayscale intensity ", "Graustufen-Intensität ") + value + " %");
-        }
         if (writing) {
             writePending = true;
         } else {
@@ -268,8 +273,8 @@ PlasmoidItem {
     toolTipMainText: tr("Display", "Anzeige")
     toolTipSubText: tr("Night Light", "Nachtlicht") + ": " + (nightLightEnabled ? nightTemperature + " K" : tr("off", "aus")) + "\n"
         + tr("Grayscale", "Graustufen") + ": " + (grayscaleOn ? intensity + " %" : tr("off", "aus")) + "\n"
-        + tr("Scroll: brightness\nMiddle-click: grayscale",
-             "Scrollen: Helligkeit\nMittelklick: Graustufen")
+        + tr("Scroll: brightness\nMiddle-click: Night Light",
+             "Scrollen: Helligkeit\nMittelklick: Nachtlicht")
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
@@ -316,7 +321,7 @@ PlasmoidItem {
     ]
 
     // Standard tray behaviour: left click opens the popup, right click shows the context menu
-    // (handled by the system tray), middle click toggles.
+    // (handled by the system tray), middle click toggles Night Light.
     compactRepresentation: MouseArea {
         id: mouseArea
         hoverEnabled: true
@@ -329,7 +334,7 @@ PlasmoidItem {
         }
         onClicked: mouse => {
             if (mouse.button === Qt.MiddleButton) {
-                root.toggle();
+                root.toggleNightLight();
             } else {
                 root.expanded = !root.expanded;
             }
@@ -419,7 +424,7 @@ PlasmoidItem {
                 from: 5
                 to: 100
                 value: root.intensity
-                onMoved: value => root.changeIntensity(value, false)
+                onMoved: value => root.changeIntensity(value)
             }
 
             Kirigami.Separator {
