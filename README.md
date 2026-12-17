@@ -11,7 +11,7 @@ A small all-round display menu for the system tray of **KDE Plasma 6**: brightne
 
 The icon next to each slider opens the matching page in System Settings. The right-click menu has links to all related pages.
 
-On the tray icon, **scrolling** changes the brightness and **middle click** toggles grayscale. `Meta+Shift+G` does the same from the keyboard (change it in System Settings > Keyboard > Shortcuts > "Toggle Grayscale"). There is also a command line tool, `grayscale-toggle [on|off|status|intensity [5-100]]`.
+On the tray icon, **scrolling** changes the brightness and **middle click** toggles grayscale. There is also a command line tool for grayscale, `grayscale-toggle [on|off|status|intensity [5-100]]`. To get a keyboard shortcut, add it in System Settings > Keyboard > Shortcuts.
 
 The texts are in English, with a German translation.
 
@@ -44,7 +44,6 @@ To avoid two similar icons, hide "Brightness and Color" in the system tray setti
 | `~/.local/bin/grayscale-toggle` | switches the effect, sets the intensity |
 | `~/.local/bin/grayscale-follow-nightlight` | Night Light coupling |
 | `~/.config/systemd/user/grayscale-follow-nightlight.service` | starts the coupling with the Plasma session |
-| `~/.local/share/applications/grayscale-toggle.desktop` | global shortcut |
 
 ## Technical notes
 

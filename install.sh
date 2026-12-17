@@ -40,10 +40,14 @@ echo "installing scripts to $BIN_DIR"
 install -Dm755 bin/grayscale-toggle "$BIN_DIR/grayscale-toggle"
 install -Dm755 bin/grayscale-follow-nightlight "$BIN_DIR/grayscale-follow-nightlight"
 
-echo "registering shortcut Meta+Shift+G"
-mkdir -p "$APP_DIR"
-sed "s|@BINDIR@|$BIN_DIR|" data/grayscale-toggle.desktop > "$APP_DIR/grayscale-toggle.desktop"
-kbuildsycoca6 >/dev/null 2>&1
+# Global shortcut for grayscale, part of this project up to version 2.0
+if [ -f "$APP_DIR/grayscale-toggle.desktop" ]; then
+    echo "removing the former grayscale shortcut"
+    rm -f "$APP_DIR/grayscale-toggle.desktop"
+    qdbus6 org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel.unregister \
+        grayscale-toggle.desktop _launch >/dev/null 2>&1 || true
+    kbuildsycoca6 >/dev/null 2>&1
+fi
 
 echo "installing tray applet $APPLET_ID"
 if [ -d "$PLASMOID_DIR/$APPLET_ID" ]; then
@@ -81,4 +85,4 @@ else
     echo "plasmashell is not running: add \"Display\" to the system tray by hand"
 fi
 
-echo "done. Middle-click the tray icon or press Meta+Shift+G to toggle grayscale."
+echo "done. Middle-click the tray icon to toggle grayscale."

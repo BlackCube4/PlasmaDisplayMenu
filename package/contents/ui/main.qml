@@ -242,7 +242,7 @@ PlasmoidItem {
         }
     }
 
-    // Picks up changes made by the keyboard shortcut, the Night Light coupling or System Settings
+    // Picks up changes made by grayscale-toggle, the Night Light coupling or System Settings
     Timer {
         interval: 2000
         running: true
@@ -268,8 +268,8 @@ PlasmoidItem {
     toolTipMainText: tr("Display", "Anzeige")
     toolTipSubText: tr("Night Light", "Nachtlicht") + ": " + (nightLightEnabled ? nightTemperature + " K" : tr("off", "aus")) + "\n"
         + tr("Grayscale", "Graustufen") + ": " + (grayscaleOn ? intensity + " %" : tr("off", "aus")) + "\n"
-        + tr("Scroll: brightness\nMiddle-click: grayscale (Meta+Shift+G)",
-             "Scrollen: Helligkeit\nMittelklick: Graustufen (Meta+Shift+G)")
+        + tr("Scroll: brightness\nMiddle-click: grayscale",
+             "Scrollen: Helligkeit\nMittelklick: Graustufen")
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
